@@ -22,11 +22,12 @@ export default defineConfig({
       // (bouton de la barre du haut, voir src/main.jsx et src/lib/usePwa.js).
       // Rien ne change par surprise, par exemple en pleine partie.
       registerType: 'prompt',
+      injectRegister: null,
       // Pas de `includeAssets` : les icones et le favicon sont deja couverts
       // par `globPatterns`, et les lister deux fois les mettrait en cache en double.
       manifest: {
         id: base,
-        name: 'Omni-Grimoire — Compagnon JDR',
+        name: 'Omni-Grimoire',
         short_name: 'Omni-Grimoire',
         description:
           "Fiches de personnage, journal d'aventure, visionneuse PDF, lanceur de dés et lecteur de musique. Fonctionne hors ligne.",
@@ -36,8 +37,8 @@ export default defineConfig({
         scope: base,
         display: 'standalone',
         orientation: 'any',
-        background_color: '#141019',
-        theme_color: '#141019',
+        background_color: '#14111d',
+        theme_color: '#14111d',
         categories: ['games', 'entertainment', 'utilities'],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

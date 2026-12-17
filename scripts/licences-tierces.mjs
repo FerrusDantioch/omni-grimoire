@@ -22,8 +22,14 @@ import path from 'node:path';
 
 const SORTIE = path.resolve('public/licences-tierces.txt');
 
-// Elements publies qui ne viennent pas de npm (aucun pour l'instant).
-const SUPPLEMENTS = [];
+// Elements publies qui ne viennent pas de npm.
+const SUPPLEMENTS = [
+  {
+    nom: 'Polices Oxanium, Literata et JetBrains Mono',
+    licence: 'OFL-1.1',
+    texte: fs.readFileSync(path.resolve('POLICES-OFL.txt'), 'utf8').trim(),
+  },
+];
 
 const paquetsProjet = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const verrou = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));

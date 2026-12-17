@@ -2,8 +2,8 @@
 
 .dice-fab {
   position: fixed;
-  right: 16px;
-  bottom: calc(var(--tabbar-h) + var(--mini-h) + env(safe-area-inset-bottom) + 16px);
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--tabbar-h) + var(--mini-h) + env(safe-area-inset-bottom, 0px) + 16px);
   width: 60px;
   height: 60px;
   border-radius: 50%;
@@ -61,10 +61,10 @@
 /* ---------------- panneau ---------------- */
 .dice-panel {
   position: fixed;
-  left: 8px;
-  right: 8px;
-  bottom: calc(var(--tabbar-h) + var(--mini-h) + env(safe-area-inset-bottom) + 84px);
-  max-height: min(72dvh, 620px);
+  left: max(8px, env(safe-area-inset-left, 0px));
+  right: max(8px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--tabbar-h) + var(--mini-h) + env(safe-area-inset-bottom, 0px) + 84px);
+  max-height: min(72dvh, calc(100dvh - var(--topbar-h) - var(--tabbar-h) - var(--mini-h) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 104px));
   background: var(--bg-1);
   border: 1px solid var(--line);
   border-radius: var(--r-xl);
@@ -101,7 +101,7 @@
 .dice-result--fumble { background: linear-gradient(180deg, color-mix(in srgb, var(--danger) 20%, transparent), transparent); }
 
 .dice-result__value {
-  font-family: var(--serif);
+  font-family: var(--display);
   font-size: 46px;
   font-weight: 700;
   line-height: 1;
@@ -384,20 +384,29 @@
   font-size: 11px;
 }
 
+/* ---------------- tablette ---------------- */
+@media (min-width: 620px) and (max-width: 899px) {
+  .dice-panel {
+    left: auto;
+    right: max(16px, env(safe-area-inset-right, 0px));
+    width: 400px;
+  }
+}
+
 /* ---------------- desktop ---------------- */
 @media (min-width: 900px) {
   .dice-fab {
-    right: 26px;
-    bottom: calc(26px + var(--mini-h));
+    right: max(26px, env(safe-area-inset-right, 0px));
+    bottom: calc(26px + var(--mini-h) + env(safe-area-inset-bottom, 0px));
     width: 64px;
     height: 64px;
   }
 
   .dice-panel {
     left: auto;
-    right: 26px;
-    bottom: calc(104px + var(--mini-h));
+    right: max(26px, env(safe-area-inset-right, 0px));
+    bottom: calc(104px + var(--mini-h) + env(safe-area-inset-bottom, 0px));
     width: 400px;
-    max-height: min(76dvh, 700px);
+    max-height: min(76dvh, calc(100dvh - var(--topbar-h) - var(--mini-h) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 124px));
   }
 }

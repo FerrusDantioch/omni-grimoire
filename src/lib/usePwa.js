@@ -1,19 +1,35 @@
 import { useCallback, useEffect, useState } from 'react';
+import {
+  estDesktop,
+  estCapacitorNatif,
+  estContexteNatif,
+  desactiverServiceWorkerSiNatif,
+} from './platform.js';
+
+export {
+  estDesktop,
+  estCapacitorNatif,
+  estContexteNatif,
+  desactiverServiceWorkerSiNatif,
+};
 
 const isStandalone = () =>
+  estContexteNatif() ||
   window.matchMedia?.('(display-mode: standalone)').matches ||
   window.matchMedia?.('(display-mode: window-controls-overlay)').matches ||
   window.navigator.standalone === true;
 
 /**
- * Capture l'evenement d'installation du navigateur pour proposer
- * un bouton « Installer » au bon moment.
+ * Capture l'évènement d'installation en mode Web/PWA pour proposer
+ * un bouton « Installer » au bon moment. Masqué en contexte natif.
  */
 export function useInstallPrompt() {
+  const native = estContexteNatif();
   const [deferred, setDeferred] = useState(null);
   const [installed, setInstalled] = useState(isStandalone);
 
   useEffect(() => {
+    if (native) return undefined;
     const onPrompt = (event) => {
       event.preventDefault();
       setDeferred(event);
@@ -28,23 +44,27 @@ export function useInstallPrompt() {
       window.removeEventListener('beforeinstallprompt', onPrompt);
       window.removeEventListener('appinstalled', onInstalled);
     };
-  }, []);
+  }, [native]);
 
   const promptInstall = useCallback(async () => {
-    if (!deferred) return 'unavailable';
+    if (native || !deferred) return 'unavailable';
     deferred.prompt();
     const { outcome } = await deferred.userChoice;
     setDeferred(null);
     return outcome;
-  }, [deferred]);
+  }, [native, deferred]);
+
+  if (native) {
+    return { canInstall: false, installed: true, promptInstall };
+  }
 
   return { canInstall: Boolean(deferred), installed, promptInstall };
 }
 
 /*
  * Nouvelle version de l'application : main.jsx appelle signalerMiseAJour()
- * quand elle est telechargee et prete. Elle attend alors qu'on touche
- * « Mettre a jour » : rien ne change par surprise.
+ * quand elle est téléchargée et prête. Elle attend alors qu'on touche
+ * « Mettre à jour » : rien ne change par surprise.
  */
 let appliquerMiseAJour = null;
 const abonnes = new Set();
@@ -76,7 +96,9 @@ export function useMiseAJour() {
 }
 
 export function useOnline() {
-  const [online, setOnline] = useState(navigator.onLine);
+  const [online, setOnline] = useState(
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
   useEffect(() => {
     const on = () => setOnline(true);
     const off = () => setOnline(false);

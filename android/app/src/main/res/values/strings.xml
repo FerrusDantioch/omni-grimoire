@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Omni-Grimoire</string>
+    <string name="title_activity_main">Omni-Grimoire</string>
+    <string name="package_name">com.omnisysteme.grimoire</string>
+    <string name="custom_url_scheme">com.omnisysteme.grimoire</string>
+</resources>

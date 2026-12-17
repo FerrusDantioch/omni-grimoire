@@ -4,7 +4,8 @@
   "version": "1.1.0",
   "license": "CC-BY-NC-ND-4.0",
   "type": "module",
-  "description": "PWA tout-en-un pour le jeu de role solo et multi-joueurs",
+  "description": "Omni-Grimoire : compagnon de jeu de rôle hors ligne (socle Web/PWA + Capacitor Android + fenêtre PC autonome).",
+  "author": "Ferrus Dantioch <omni-systeme.choking513@passmail.net>",
   "scripts": {
     "start": "vite build && vite preview --port 4173 --open",
     "dev": "vite --open",
@@ -12,11 +13,29 @@
     "build": "vite build",
     "preview": "vite preview --port 4173 --open",
     "serve": "vite preview --port 4173",
-    "test": "node scripts/test-core.mjs",
+    "test": "node scripts/test-core.mjs && node --test tests/storage.test.mjs tests/desktop-store.test.mjs tests/verifier-statique.mjs",
+    "test:core": "node scripts/test-core.mjs",
+    "test:storage": "node --test tests/storage.test.mjs",
+    "test:desktop": "node --test tests/desktop-store.test.mjs",
+    "test:statique": "node --test tests/verifier-statique.mjs",
     "icons": "node scripts/gen-icons.mjs",
-    "licences": "node scripts/licences-tierces.mjs"
+    "licences": "node scripts/licences-tierces.mjs",
+    "web:prepare": "node scripts/prepare-web.mjs",
+    "cap:sync": "node scripts/prepare-web.mjs && npx cap sync android && node scripts/sync-android-icons.mjs",
+    "cap:copy": "node scripts/prepare-web.mjs && npx cap copy android",
+    "cap:open:android": "npx cap open android",
+    "cap:doctor": "npx cap doctor android",
+    "desktop:install": "npm --prefix desktop install && node desktop/node_modules/electron/install.js",
+    "desktop:start": "npm run web:prepare && npm --prefix desktop start",
+    "desktop:build": "npm run web:prepare && npm --prefix desktop run build",
+    "desktop:shortcut": "npm --prefix desktop run shortcut",
+    "desktop:smoke": "node desktop/scripts/smoke-test.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/core": "^7.4.0",
+    "@capacitor/filesystem": "^7.1.0",
+    "@capacitor/preferences": "^7.0.0",
     "idb": "^8.0.0",
     "jspdf": "^4.2.1",
     "pdfjs-dist": "^4.6.82",
@@ -24,6 +43,7 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^7.4.0",
     "@vitejs/plugin-react": "^4.3.2",
     "vite": "^5.4.8",
     "vite-plugin-pwa": "^0.20.5"
