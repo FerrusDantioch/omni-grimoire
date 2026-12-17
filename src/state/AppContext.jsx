@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as db from '../lib/db.js';
+import { estDesktop } from '../lib/platform.js';
 import { uid } from '../lib/utils.js';
 
 const AppContext = createContext(null);
@@ -28,8 +29,8 @@ export function AppProvider({ children }) {
   const [playlists, setPlaylists] = useState([]);
   const [encounters, setEncounters] = useState([]);
   const [sounds, setSounds] = useState([]);
-  const [theme, setTheme] = useState('grimoire');
-  const [lastDarkTheme, setLastDarkTheme] = useState('grimoire');
+  const [theme, setTheme] = useState('omni-systeme');
+  const [lastDarkTheme, setLastDarkTheme] = useState('omni-systeme');
   const [vibration, setVibration] = useState(true);
   const [reloadVersion, setReloadVersion] = useState(0);
   const [activeCharacterId, setActiveCharacterId] = useState(null);
@@ -57,7 +58,7 @@ export function AppProvider({ children }) {
             db.getAll(db.STORES.playlists),
             db.getAll(db.STORES.encounters),
             db.getAll(db.STORES.sounds),
-            db.getSetting('theme', 'grimoire'),
+            db.getSetting('theme', 'omni-systeme'),
             db.getSetting('lastDarkTheme', null),
             db.getSetting('vibration', true),
             db.getSetting('activeCharacterId', null),
@@ -74,15 +75,17 @@ export function AppProvider({ children }) {
         const darkFallback =
           savedLastDark === 'grimoire' || savedLastDark === 'omni-systeme'
             ? savedLastDark
-            : savedTheme === 'omni-systeme'
-              ? 'omni-systeme'
-              : 'grimoire';
+            : savedTheme === 'grimoire'
+              ? 'grimoire'
+              : 'omni-systeme';
         setLastDarkTheme(darkFallback);
         setVibration(savedVibration !== false);
-        try {
-          localStorage.setItem('omni-grimoire:theme', savedTheme);
-        } catch {
-          /* stockage local indisponible */
+        if (!estDesktop()) {
+          try {
+            localStorage.setItem('omni-grimoire:theme', savedTheme);
+          } catch {
+            /* stockage local indisponible */
+          }
         }
         if (savedActive && chars.some((c) => c.id === savedActive)) setActiveCharacterId(savedActive);
         db.requestPersistence();
@@ -103,17 +106,19 @@ export function AppProvider({ children }) {
     // index.html declare deux balises (systeme sombre / systeme clair) : il faut
     // les mettre a jour toutes les deux, sinon un telephone en mode clair garde
     // une barre beige au-dessus du theme sombre de l'application.
-    const color = THEME_COLORS[theme] || THEME_COLORS.grimoire;
+    const color = THEME_COLORS[theme] || THEME_COLORS['omni-systeme'];
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', color));
   }, [theme]);
 
   const changeTheme = useCallback((next) => {
     setTheme(next);
     db.setSetting('theme', next);
-    try {
-      localStorage.setItem('omni-grimoire:theme', next);
-    } catch {
-      /* stockage local indisponible */
+    if (!estDesktop()) {
+      try {
+        localStorage.setItem('omni-grimoire:theme', next);
+      } catch {
+        /* stockage local indisponible */
+      }
     }
     if (next === 'grimoire' || next === 'omni-systeme') {
       setLastDarkTheme(next);
@@ -323,15 +328,20 @@ export function AppProvider({ children }) {
 
   /* ---------- rechargement apres restauration ---------- */
   const reloadAll = useCallback(async () => {
-    const [chars, entries, docs, audio, lists, encs, snds] = await Promise.all([
-      db.getAll(db.STORES.characters),
-      db.getAll(db.STORES.journal),
-      db.getAll(db.STORES.documents),
-      db.getAll(db.STORES.tracks),
-      db.getAll(db.STORES.playlists),
-      db.getAll(db.STORES.encounters),
-      db.getAll(db.STORES.sounds),
-    ]);
+    const [chars, entries, docs, audio, lists, encs, snds, savedTheme, savedLastDark, savedVibration, savedActive] =
+      await Promise.all([
+        db.getAll(db.STORES.characters),
+        db.getAll(db.STORES.journal),
+        db.getAll(db.STORES.documents),
+        db.getAll(db.STORES.tracks),
+        db.getAll(db.STORES.playlists),
+        db.getAll(db.STORES.encounters),
+        db.getAll(db.STORES.sounds),
+        db.getSetting('theme', 'omni-systeme'),
+        db.getSetting('lastDarkTheme', null),
+        db.getSetting('vibration', true),
+        db.getSetting('activeCharacterId', null),
+      ]);
     setCharacters(chars.sort(byUpdated));
     setJournal(entries.sort(byUpdated));
     setDocuments(docs.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)));
@@ -339,6 +349,23 @@ export function AppProvider({ children }) {
     setPlaylists(lists);
     setEncounters(encs.sort(byUpdated));
     setSounds(snds.sort((a, b) => (a.name || '').localeCompare(b.name || '')));
+    setTheme(savedTheme);
+    const darkFallback =
+      savedLastDark === 'grimoire' || savedLastDark === 'omni-systeme'
+        ? savedLastDark
+        : savedTheme === 'grimoire'
+          ? 'grimoire'
+          : 'omni-systeme';
+    setLastDarkTheme(darkFallback);
+    setVibration(savedVibration !== false);
+    setActiveCharacterId(savedActive && chars.some((c) => c.id === savedActive) ? savedActive : null);
+    if (!estDesktop()) {
+      try {
+        localStorage.setItem('omni-grimoire:theme', savedTheme);
+      } catch {
+        /* stockage local indisponible */
+      }
+    }
     setReloadVersion((v) => v + 1);
   }, []);
 

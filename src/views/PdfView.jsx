@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import * as db from '../lib/db.js';
 import { useApp } from '../state/AppContext.jsx';
 import { formatBytes, formatRelative, pickFiles, clamp } from '../lib/utils.js';
 import Icon from '../components/Icon.jsx';
@@ -108,7 +109,10 @@ function PdfViewer({ doc, onBack }) {
     (async () => {
       try {
         const pdfjs = await loadPdfjs();
-        const buffer = await doc.blob.arrayBuffer();
+        const blob = await db.getBlob(db.STORES.documents, doc);
+        if (cancelled) return;
+        if (!blob) throw new Error('Fichier PDF introuvable.');
+        const buffer = await blob.arrayBuffer();
         if (cancelled) return;
         const loadingTask = pdfjs.getDocument({
           data: buffer,
@@ -140,7 +144,7 @@ function PdfViewer({ doc, onBack }) {
       pdfRef.current?.destroy();
       pdfRef.current = null;
     };
-  }, [doc.id, doc.blob]);
+  }, [doc.id, doc.blob, doc.blobRef?.file]);
 
   /* ---------- memorise la derniere page consultee ---------- */
   useEffect(

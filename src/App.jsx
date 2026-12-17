@@ -4,6 +4,7 @@ import { useDice } from './state/DiceContext.jsx';
 import { usePlayer } from './state/PlayerContext.jsx';
 import { useAmbiance } from './state/AmbianceContext.jsx';
 import { useInstallPrompt, useMiseAJour } from './lib/usePwa.js';
+import { estDesktop } from './lib/platform.js';
 import CharactersView from './views/CharactersView.jsx';
 import JournalView from './views/JournalView.jsx';
 import CombatView from './views/CombatView.jsx';
@@ -25,7 +26,7 @@ const TABS = [
 ];
 
 export default function App() {
-  const { ready, theme, changeTheme, lastDarkTheme, activeCharacter } = useApp();
+  const { ready, theme, changeTheme, lastDarkTheme, activeCharacter, toast } = useApp();
   const { roll, setPanelOpen } = useDice();
   const { current } = usePlayer();
   const { playingCount: ambiances, stopAll: stopAmbiances } = useAmbiance();
@@ -37,6 +38,39 @@ export default function App() {
   const [openEntry, setOpenEntry] = useState(null);
   const [openCombat, setOpenCombat] = useState(null);
   const [openDoc, setOpenDoc] = useState(null);
+  const [desktopCommand, setDesktopCommand] = useState(null);
+
+  /* Actions provenant du menu natif Windows (Electron). */
+  useEffect(() => {
+    if (!estDesktop() || !window.omniDesktop) return undefined;
+    const bridge = window.omniDesktop;
+    const offExport = bridge.onExportBackup?.((includeFiles) => {
+      setTab('settings');
+      setDesktopCommand({ type: 'export', includeFiles: Boolean(includeFiles), nonce: Date.now() });
+    });
+    const offImport = bridge.onImportBackup?.(() => {
+      setTab('settings');
+      setDesktopCommand({ type: 'import', nonce: Date.now() });
+    });
+    const offAbout = bridge.onOpenAbout?.(() => {
+      setTab('settings');
+      setDesktopCommand({ type: 'about', nonce: Date.now() });
+    });
+    const offShortcut = bridge.onCreateShortcut?.(async () => {
+      try {
+        const res = await bridge.createDesktopShortcut();
+        toast(`Raccourci Bureau créé : ${res?.shortcutPath || 'Omni-Grimoire.lnk'}`, 'ok', 4200);
+      } catch (err) {
+        toast(err?.message || 'Impossible de créer le raccourci sur le Bureau.', 'err', 4200);
+      }
+    });
+    return () => {
+      offExport?.();
+      offImport?.();
+      offAbout?.();
+      offShortcut?.();
+    };
+  }, [toast]);
 
   /* Raccourcis du manifeste : ?tab=journal, ?roll=1d20 */
   useEffect(() => {
@@ -68,7 +102,7 @@ export default function App() {
         <div className="boot__mark" aria-hidden="true">
           <Icon name="dice" size={40} />
         </div>
-        <p className="small muted">Ouverture du grimoire…</p>
+        <p className="small muted">Ouverture d’Omni-Grimoire…</p>
       </div>
     );
   }
@@ -141,7 +175,7 @@ export default function App() {
         <button
           type="button"
           className="btn btn--ghost btn--icon"
-          onClick={() => changeTheme(theme === 'parchemin' ? (lastDarkTheme || 'grimoire') : 'parchemin')}
+          onClick={() => changeTheme(theme === 'parchemin' ? (lastDarkTheme || 'omni-systeme') : 'parchemin')}
           aria-label={theme === 'parchemin' ? 'Passer au thème sombre' : 'Passer au thème clair'}
         >
           <Icon name={theme === 'parchemin' ? 'moon' : 'sun'} />
@@ -166,7 +200,12 @@ export default function App() {
             {tab === 'combat' && <CombatView openId={openCombat} setOpenId={setOpenCombat} />}
             {tab === 'documents' && <PdfView openId={openDoc} setOpenId={setOpenDoc} />}
             {tab === 'music' && <MusicView />}
-            {tab === 'settings' && <SettingsView />}
+            {tab === 'settings' && (
+              <SettingsView
+                desktopCommand={desktopCommand}
+                onDesktopCommandHandled={() => setDesktopCommand(null)}
+              />
+            )}
           </div>
         </main>
       </div>

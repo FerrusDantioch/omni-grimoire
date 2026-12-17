@@ -1,0 +1,21 @@
+{
+  "name": "omni-grimoire-desktop",
+  "productName": "Omni-Grimoire",
+  "version": "1.1.0",
+  "private": true,
+  "license": "CC-BY-NC-ND-4.0",
+  "description": "Enveloppe fenêtrée autonome PC d'Omni-Grimoire — écosystème Omni-système",
+  "author": "Ferrus Dantioch <omni-systeme.choking513@passmail.net>",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "icon": "node scripts/generate-icon.js",
+    "build": "node scripts/generate-icon.js && node scripts/build-desktop.js",
+    "shortcut": "node scripts/create-desktop-shortcut.js",
+    "smoke": "node scripts/smoke-test.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.5.0"
+  }
+}

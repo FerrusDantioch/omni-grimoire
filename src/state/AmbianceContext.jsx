@@ -61,7 +61,7 @@ export function AmbianceProvider({ children }) {
         for (const { audio } of playersRef.current.values()) audio.volume = num;
       })
       .catch(() => {});
-  }, []);
+  }, [reloadVersion]);
 
   const setVolume = useCallback((value) => {
     const v = clampVolume(value);
@@ -72,18 +72,25 @@ export function AmbianceProvider({ children }) {
   }, []);
 
   const getPlayer = useCallback(
-    (sound) => {
-      if (!(sound?.blob instanceof Blob)) return null;
+    (sound, resolvedBlob = null) => {
+      const blob =
+        resolvedBlob instanceof Blob
+          ? resolvedBlob
+          : sound?.blob instanceof Blob
+            ? sound.blob
+            : null;
+      if (!blob) return null;
       let player = playersRef.current.get(sound.id);
-      if (player && player.blob !== sound.blob) {
+      const blobFile = sound.blobRef?.file || null;
+      if (player && player.blob !== blob) {
         disposePlayer(sound.id, player);
         player = null;
       }
       if (!player) {
-        const url = URL.createObjectURL(sound.blob);
+        const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
         audio.volume = volumeRef.current;
-        const nextPlayer = { audio, url, blob: sound.blob };
+        const nextPlayer = { audio, url, blob, blobFile };
         // Un son joue sans boucle ou mis en pause/erreur resynchronise la pastille.
         audio.addEventListener('ended', () => markStopped(sound.id));
         audio.addEventListener('pause', () => markStopped(sound.id));
@@ -99,27 +106,44 @@ export function AmbianceProvider({ children }) {
   /** Lance le son depuis le debut, ou l'arrete s'il joue deja. */
   const toggle = useCallback(
     (sound) => {
-      const player = getPlayer(sound);
-      if (!player) {
-        toast('Fichier audio introuvable.', 'err');
-        return;
-      }
-      const { audio } = player;
-      if (!audio.paused) {
-        audio.pause();
-        audio.currentTime = 0;
+      const existing = playersRef.current.get(sound.id);
+      if (existing && !existing.audio.paused) {
+        existing.audio.pause();
+        existing.audio.currentTime = 0;
         markStopped(sound.id);
         return;
       }
-      audio.loop = Boolean(sound.loop);
-      audio.currentTime = 0;
-      audio
-        .play()
-        .then(() => setPlayingIds((set) => new Set(set).add(sound.id)))
-        .catch(() => {
-          disposePlayer(sound.id, player);
-          toast('Lecture impossible pour ce fichier.', 'err');
-        });
+
+      const startPlayback = (blob) => {
+        const player = getPlayer(sound, blob);
+        if (!player) {
+          toast('Fichier audio introuvable.', 'err');
+          return;
+        }
+        const { audio } = player;
+        audio.loop = Boolean(sound.loop);
+        audio.currentTime = 0;
+        audio
+          .play()
+          .then(() => setPlayingIds((set) => new Set(set).add(sound.id)))
+          .catch(() => {
+            disposePlayer(sound.id, player);
+            toast('Lecture impossible pour ce fichier.', 'err');
+          });
+      };
+
+      const syncBlob =
+        sound?.blob instanceof Blob
+          ? sound.blob
+          : existing?.blob || db.getCachedBlob(db.STORES.sounds, sound?.id);
+      if (syncBlob) {
+        startPlayback(syncBlob);
+        return;
+      }
+
+      db.getBlob(db.STORES.sounds, sound)
+        .then((blob) => startPlayback(blob))
+        .catch(() => toast('Fichier audio introuvable.', 'err'));
     },
     [getPlayer, markStopped, disposePlayer, toast]
   );
@@ -137,7 +161,11 @@ export function AmbianceProvider({ children }) {
     const byId = new Map(sounds.map((s) => [s.id, s]));
     for (const [id, player] of playersRef.current) {
       const sound = byId.get(id);
-      if (sound && player.blob === sound.blob) {
+      if (
+        sound &&
+        (player.blob === sound.blob ||
+          (sound.blob == null && player.blobFile && player.blobFile === sound.blobRef?.file))
+      ) {
         player.audio.loop = Boolean(sound.loop);
         continue;
       }

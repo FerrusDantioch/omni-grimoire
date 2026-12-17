@@ -1,6 +1,17 @@
 node_modules
 dist
 dev-dist
+www/
+desktop/node_modules/
+desktop/dist/
+desktop/.stage-build/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.jks
+*.keystore
 .DS_Store
 *.local
 *.log

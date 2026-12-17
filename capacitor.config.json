@@ -1,0 +1,16 @@
+{
+  "appId": "com.omnisysteme.grimoire",
+  "appName": "Omni-Grimoire",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "android": {
+    "backgroundColor": "#14111d",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false,
+    "adjustMarginsForEdgeToEdge": "disable"
+  }
+}

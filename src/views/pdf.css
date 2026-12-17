@@ -62,7 +62,7 @@
 .pdf {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--topbar-h) - var(--tabbar-h) - var(--mini-h) - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  height: calc(100dvh - var(--topbar-h) - var(--tabbar-h) - var(--mini-h) - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px));
   margin: 0;
   background: var(--bg);
   position: relative;
@@ -88,15 +88,14 @@
 }
 
 .pdf--battlemap .pdf__bar {
-  background: color-mix(in srgb, #0b0910 82%, transparent);
-  backdrop-filter: blur(10px);
-  border-bottom-color: rgba(255, 255, 255, .08);
+  background: #0b0910;
+  border-bottom-color: rgba(255, 255, 255, .12);
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   z-index: 4;
-  padding-top: max(8px, env(safe-area-inset-top));
+  padding: max(8px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) 8px max(10px, env(safe-area-inset-left, 0px));
 }
 
 .pdf__title {
@@ -183,8 +182,8 @@
 
 .pdf__grid-panel {
   position: absolute;
-  top: 62px;
-  right: 12px;
+  top: calc(62px + env(safe-area-inset-top, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
   z-index: 5;
   width: min(280px, calc(100vw - 24px));
   padding: 14px;
@@ -224,7 +223,7 @@
 
 @media (min-width: 900px) {
   .pdf {
-    height: calc(100dvh - var(--topbar-h) - var(--mini-h));
+    height: calc(100dvh - var(--topbar-h) - var(--mini-h) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     border-radius: 0;
   }
 

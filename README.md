@@ -1,74 +1,50 @@
 # Omni-Grimoire — Compagnon JDR (v1.1.0)
 
-Application web progressive (PWA) pour le jeu de rôle solo et multi-joueurs.
-Installable sur mobile et ordinateur sans passer par les stores, fonctionne
-entièrement hors ligne, et ne transmet aucune donnée à un serveur.
+Compagnon tout-en-un pour le jeu de rôle solo et multi-joueurs, **100 % hors ligne et sans aucun appel réseau**, décliné à partir d'un socle unique sur trois cibles :
+- **Application mobile & tablette Android** (encapsulée avec Capacitor — `com.omnisysteme.grimoire`, prête pour Google Play) ;
+- **Application fenêtrée autonome Windows** (`desktop/`, exécutable `Omni-Grimoire.exe` + raccourci Bureau `.lnk`) ;
+- **Application web progressive (PWA)** installable sans passer par un store.
 
-**→ [Ouvre l'application](https://ferrusdantioch.github.io/omni-grimoire/)**
+Pour le détail complet des cibles Android, PC autonome et de la checklist Google Play, consulte **[`MULTI-TARGET-PREP.md`](MULTI-TARGET-PREP.md)**.
 
-Ouvre ce lien sur téléphone ou sur ordinateur, puis installe l'application
-depuis le bouton **Installer** de la barre du haut. Elle fonctionne ensuite sans
-réseau. Rien à installer par ailleurs : les sections ci-dessous ne concernent que
-le développement.
+**→ [Version Web / PWA](https://ferrusdantioch.github.io/omni-grimoire/)**
 
 ## Démarrer
 
-**Le plus simple : double-clique sur `Lancer Omni-Grimoire.cmd`.** Il installe les
-dépendances au premier lancement, compile l'application et ouvre le navigateur.
-Laisse la fenêtre noire ouverte pendant l'utilisation ; la fermer arrête le serveur.
+**Sur PC Windows (fenêtre autonome) : double-clique sur [`Lancer Omni-Grimoire.cmd`](Lancer%20Omni-Grimoire.cmd).** Il lance directement `Omni-Grimoire.exe` s'il est compilé, ou prépare et démarre l'enveloppe Electron autonome (tes données restent enregistrées localement dans `%APPDATA%\Omni-Grimoire\data\`, indépendamment de tout navigateur).
 
-En ligne de commande, c'est équivalent :
+En ligne de commande (Windows PowerShell : utilise `npm.cmd`) :
 
-```bash
-npm install
-npm start
+```powershell
+npm.cmd install
+npm.cmd run web:prepare
+npm.cmd run desktop:install
+npm.cmd run desktop:start
 ```
 
 | Commande | Effet |
 | --- | --- |
-| `npm start` | Compile puis sert l'application sur http://localhost:4173 et ouvre le navigateur |
-| `npm run dev` | Serveur de développement (rechargement à chaud) sur http://localhost:5173 |
-| `npm run build` | Build de production dans `dist/` (manifeste + service worker + `licences-tierces.txt`) |
-| `npm run serve` | Sert `dist/` sans recompiler ni ouvrir le navigateur |
-| `npm test` | Tests unitaires du moteur de dés, du markdown, de la sauvegarde différée, des dates locales, de l'import et du partage de fiches |
+| `npm.cmd run web:prepare` | Compile `dist/` (base `/`) et prépare `www/` avec uniquement les fichiers d'exécution |
+| `npm.cmd run cap:sync` | Prépare `www/`, synchronise `android/` et régénère les icônes adaptatives Violet Nuit |
+| `npm.cmd run desktop:install` | Installe les dépendances Electron isolées dans `desktop/` |
+| `npm.cmd run desktop:start` | Prépare `www/` et ouvre la fenêtre PC autonome Electron |
+| `npm.cmd run desktop:build` | Génère `icon.ico` et compile `desktop/dist/Omni-Grimoire-win32-x64/Omni-Grimoire.exe` |
+| `npm.cmd run desktop:shortcut` | Crée le raccourci `Omni-Grimoire.lnk` sur ton Bureau Windows |
+| `npm.cmd run desktop:smoke` | Exécute le smoke test Electron (isolation, 0 requête externe, persistance disque) |
+| `npm.cmd start` | Compile puis sert la version PWA sur http://localhost:4173 |
+| `npm.cmd run dev` | Serveur de développement Vite sur http://localhost:5173 |
+| `npm.cmd run build` | Build de production dans `dist/` (manifeste + service worker + `licences-tierces.txt`) |
+| `npm.cmd run serve` | Sert `dist/` sans recompiler |
+| `npm.cmd test` | Lance `test-core.mjs`, `storage.test.mjs`, `desktop-store.test.mjs` et `verifier-statique.mjs` |
 | `node tests/smoke.mjs` | Test Playwright sur `dist/` servi sous `/omni-grimoire/` (hors ligne, CSP, accessibilité, contraste Parchemin) |
-| `npm run licences` | Régénère `public/licences-tierces.txt` à partir de `package-lock.json` |
-| `npm run icons` | Régénère les icônes PNG de la PWA |
+| `npm.cmd run licences` | Régénère `public/licences-tierces.txt` à partir de `package-lock.json` et `POLICES-OFL.txt` |
+| `npm.cmd run icons` | Régénère les icônes PNG Violet Nuit de la PWA |
 
-### Pourquoi un double-clic sur `index.html` donne une page blanche
+### À propos d'un double-clic sur `index.html`
 
-C'est normal, et aucune configuration ne peut y remédier : ouvert ainsi, le
-fichier utilise le protocole `file://`, et une application web moderne ne peut
-pas fonctionner dans ce contexte.
+Ouvrir directement le fichier source `index.html` via `file://` affiche une page blanche (c'est le fichier source JSX non compilé avant passage par Vite). Pour lancer l'application en local sur PC, utilise [`Lancer Omni-Grimoire.cmd`](Lancer%20Omni-Grimoire.cmd), `Omni-Grimoire.exe`, ou `npm.cmd start`.
 
-- `index.html` à la racine ne contient que `<script src="/src/main.jsx">` : du
-  JSX, que le navigateur ne sait pas exécuter. C'est Vite qui le transforme.
-- `dist/index.html` référence `/assets/…` ; sur `file://`, la barre oblique
-  initiale pointe vers la racine du disque (`C:\assets\…`), donc rien ne charge.
-- Même avec des chemins corrigés, les modules ES sont bloqués par la politique
-  d'origine sur `file://`, et le service worker, la persistance du stockage et
-  l'invite d'installation exigent tous une origine `http://localhost` ou `https://`.
-
-L'application doit donc être **servie**, ce que fait `Lancer Omni-Grimoire.cmd`.
-
-### L'installer comme une vraie application
-
-Une fois la page ouverte sur http://localhost:4173, le bouton **Installer** de la
-barre du haut (ou l'icône d'installation dans la barre d'adresse de Chrome/Edge)
-crée un raccourci qui ouvre Omni-Grimoire dans sa propre fenêtre, sans barre de
-navigateur. Il faut malgré tout que le serveur tourne.
-
-C'est exactement ce que fait la version en ligne : **https://ferrusdantioch.github.io/omni-grimoire/**.
-En HTTPS, le service worker met tout en cache et l'application fonctionne ensuite
-sans réseau et sans rien lancer localement — c'est la façon recommandée de s'en servir.
-
-> **Installation sur Android (Chrome / Brave) :** sur Chrome Android, une seule
-> PWA d'une même origine (`ferrusdantioch.github.io`) peut être installée. Si
-> Chrome affiche « Cette appli est déjà installée » alors qu'une autre
-> application de l'écosystème Omni-Système l'est déjà, utilise **Brave** (qui
-> installe chaque application indépendamment) ou choisis « Créer un raccourci ».
-
-### Déploiement et intégration continue
+### Déploiement Web / PWA et intégration continue
 
 - Chaque `push` sur `main` déclenche `.github/workflows/deploy.yml` : installation,
   tests, build et publication sur GitHub Pages. Le build de déploiement reçoit la
@@ -90,8 +66,7 @@ Catégories et champs s'ajoutent, se renomment, se réordonnent et se suppriment
 la volée. Trois modèles de départ (vierge, aventurier d20, héros narratif) ne
 sont que des points de départ — rien n'est figé.
 
-Sauvegarde automatique dans IndexedDB, 600 ms après la dernière frappe, et
-immédiate à la fermeture de la fiche.
+Sauvegarde automatique dans le stockage local dédié de ta cible (disque `%APPDATA%\Omni-Grimoire\data\` sur PC autonome, stockage privé Capacitor sur Android, ou IndexedDB dédiée en Web/PWA), 600 ms après la dernière frappe, et immédiate à la fermeture de la fiche.
 
 **Dupliquer, partager** — le bouton de copie de l'éditeur duplique la fiche
 (« Aldric (copie) ») et l'ouvre aussitôt. L'export au format **Fiche Omni-Grimoire**
@@ -198,24 +173,32 @@ Les réglages proposent en plus deux sauvegardes en JSON, et leur restauration :
 - **complète** — tout, PDF, musiques et ambiances compris (encodés en
   data-URL) : le fichier peut être volumineux.
 
-## Architecture
+## Architecture et stockage multi-cibles
 
 ```
+android/                     projet Android Capacitor (com.omnisysteme.grimoire, SDK 24/36)
+desktop/                     enveloppe Electron isolée (fenêtre PC autonome, .exe, .lnk)
 public/
 ├── theme-init.js            application du thème avant le premier rendu (anti-flash)
-└── licences-tierces.txt     textes de licence des paquets tiers embarqués
+└── licences-tierces.txt     textes de licence des paquets tiers et polices embarquées
+scripts/
+├── prepare-web.mjs          prépare www/ avec uniquement les fichiers d'exécution
+├── sync-android-icons.mjs   génère les icônes adaptatives Violet Nuit et couleurs Android
+└── web-assets.mjs           filtre strict des actifs runtime de dist/ vers www/
 src/
-├── main.jsx                 point d'entrée, enregistrement du service worker
-├── App.jsx                  navigation, mise en page, raccourcis du manifeste
+├── main.jsx                 point d'entrée, désactivation SW en natif, sinon PWA
+├── App.jsx                  navigation, mise en page, pont menu desktop
+├── assets/                  polices locales Oxanium, Literata et JetBrains Mono (.woff2)
 ├── lib/
-│   ├── db.js                IndexedDB (idb) : magasins, réglages, sauvegarde
+│   ├── platform.js          détection desktop/Capacitor natif et désactivation SW
+│   ├── db.js                stockage multi-cibles (Electron / Capacitor / IndexedDB) et sauvegarde JSON stricte
 │   ├── dice.js              analyse d'expressions + tirage cryptographique
 │   ├── markdown.js          rendu markdown sûr (échappement avant transformation)
 │   ├── exporters.js         PDF (jsPDF), texte et fiche .json
 │   ├── characterFile.js     duplication, export et import d'une fiche seule
 │   ├── templates.js         modèles de fiches, fabriques de champs
 │   ├── utils.js             dates, tailles, fichiers, aides diverses
-│   └── usePwa.js            invite d'installation, mise à jour manuelle, état réseau
+│   └── usePwa.js            invite d'installation PWA (masquée en natif), mise à jour manuelle
 ├── state/
 │   ├── AppContext.jsx       données + CRUD + thème + vibrations + notifications
 │   ├── DiceContext.jsx      jets, historique, modificateurs actifs
@@ -224,35 +207,25 @@ src/
 ├── components/              Icon, Modal, ExportModal, DiceWidget,
 │                            CharacterEditor, MiniPlayer, Soundboard, Toasts
 ├── views/                   Personnages, Journal, Combat, Documents, Musique,
-│                            Réglages (avec « À propos » et lien licences-tierces.txt)
-└── styles/                  design system et styles partagés
+│                            Réglages (avec « Sauvegarde locale », raccourci Bureau PC et « À propos »)
+└── styles/                  design system Omni-système, polices et marges edge-to-edge
 tests/
+├── storage.test.mjs         tests unitaires multi-cibles, Capacitor, Electron et validation JSON
+├── desktop-store.test.mjs   tests de persistance atomique disque et raccourci .lnk
+├── verifier-statique.mjs    garde-fous Android 24/36, edge-to-edge, isolation desktop, charte
 └── smoke.mjs                suite Playwright sur dist/ (hors ligne, CSP, contraste, a11y)
 ```
 
-Les données vivent dans IndexedDB (`grimoire-jdr`) : `characters`, `journal`,
-`documents`, `tracks`, `playlists`, `rolls`, `encounters`, `sounds`, plus un
-magasin `settings` clé/valeur.
-Les PDF et fichiers audio sont stockés en `Blob`. L'application demande la
-persistance du stockage au premier lancement pour éviter l'éviction automatique.
+Les données sont réparties en 8 magasins (`characters`, `journal`, `documents`, `tracks`, `playlists`, `rolls`, `encounters`, `sounds`) plus `settings` :
+- **PC autonome (Electron)** : écriture atomique dans `%APPDATA%\Omni-Grimoire\data\omni-grimoire-store.json` + binaires dans `blobs/`.
+- **Android (Capacitor)** : `@capacitor/preferences` pour les réglages et `@capacitor/filesystem` (`DATA/omni-grimoire/`) pour les magasins et binaires.
+- **Web / PWA** : base locale `IndexedDB` (`grimoire-jdr`).
 
-## PWA, sécurité et vie privée
+## Sécurité, hors-ligne et vie privée
 
-- `manifest.webmanifest` : `display: standalone`, icônes 192/512 + maskable,
-  raccourcis « Lancer 1d20 » et « Journal ».
-- Service worker Workbox (`registerType: prompt`, `workbox.cacheId: 'omni-grimoire'`) :
-  tout le build est pré-caché (dont le worker `pdf.js` et `licences-tierces.txt`),
-  avec repli de navigation sur `index.html`. La nouvelle version attend un clic
-  sur **Mettre à jour** dans la barre du haut (jamais de changement par surprise).
-- Bouton « Installer » affiché dans la barre du haut dès que le navigateur le
-  propose ; sur iOS, passe par « Ajouter à l'écran d'accueil ».
-- **CSP stricte** dans `index.html` (`default-src 'none'`, `script-src 'self'`,
-  `connect-src 'self'`) : aucun appel réseau externe, aucun script inline
-  (`public/theme-init.js` est servi comme fichier statique `'self'`), validation
-  des `data:` URLs à la restauration de sauvegarde.
-
-Le service worker n'est actif que sur le build de production servi en HTTP(S) :
-`npm run build && npm run serve`, puis coupe le réseau pour vérifier.
+- `manifest.webmanifest` : `display: standalone`, thème `#14111d`, icônes 192/512 + maskable, raccourcis « Lancer 1d20 » et « Journal ».
+- Service worker Workbox (`registerType: prompt`, `injectRegister: null`, `workbox.cacheId: 'omni-grimoire'`) : actif uniquement en Web/PWA, automatiquement désactivé et purgé sous Electron et Capacitor natif.
+- **CSP stricte** dans `index.html` (`default-src 'none'`, `script-src 'self'`, `font-src 'self'`, `connect-src 'self'`) : aucun appel réseau externe, aucun script inline, validation stricte des sauvegardes JSON avant restauration.
 
 ## Responsive et accessibilité
 
@@ -261,9 +234,9 @@ au-delà ; **zones tactiles de 44 px minimum** sur tous les boutons (y compris l
 boutons compacts), un seul `<h1>` visible, contour de focus clavier visible,
 respect du réglage système « réduire les animations », réglage dédié pour couper
 les **vibrations** dans Réglages, et marges de sécurité (encoches) prises en
-compte. Trois thèmes : **Grimoire** (sombre), **Parchemin** (clair, contraste
-vérifié >= 4,5:1) et **Omni-système** (sombre, aux couleurs violettes du logo de
-l'Omni-Système).
+compte. Trois thèmes : **Omni-système** (par défaut, « Violet Nuit » aux couleurs
+de l'Omni-Système), **Grimoire** (thème sombre doré alternatif) et **Parchemin**
+(clair, contraste vérifié >= 4,5:1).
 
 ## Vérifications effectuées
 
@@ -287,8 +260,7 @@ l'Omni-Système).
 
 ## Licence, auteur et contact
 
-- **Auteur** : **Ferrus Dantioch** (application conçue et développée par Ferrus
-  Dantioch, avec l'aide de l'intelligence artificielle)
+- **Auteur** : **Ferrus Dantioch** (application conçue et développée par Ferrus Dantioch, avec l'assistance de l'intelligence artificielle ; les idées, règles, univers, logos et textes de l'Omni-système restent la propriété de Ferrus Dantioch)
 - **Contact officiel** : **`omni-systeme.choking513@passmail.net`**
 - **Licence** : **© 2026 Ferrus Dantioch — Creative Commons Attribution - Pas
   d'Utilisation Commerciale - Pas de Modification 4.0 International (`CC BY-NC-ND 4.0`)**

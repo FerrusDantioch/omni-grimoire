@@ -25,7 +25,7 @@ export const REPEAT_MODES = ['off', 'all', 'one'];
  * expose les commandes sur l'ecran de verrouillage / la barre systeme.
  */
 export function PlayerProvider({ children }) {
-  const { tracks, updateTrack, toast } = useApp();
+  const { tracks, updateTrack, toast, reloadVersion } = useApp();
 
   const audioRef = useRef(null);
   if (!audioRef.current && typeof Audio !== 'undefined') {
@@ -74,7 +74,7 @@ export function PlayerProvider({ children }) {
       setShuffle(Boolean(s));
       if (audioRef.current) audioRef.current.volume = v;
     })();
-  }, []);
+  }, [reloadVersion]);
 
   const setVolume = useCallback((v) => {
     const clamped = Math.min(1, Math.max(0, v));
@@ -103,9 +103,9 @@ export function PlayerProvider({ children }) {
   /* ---------- source audio ---------- */
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio) return undefined;
 
-    if (!current?.blob) {
+    const clearAudio = () => {
       audio.removeAttribute('src');
       audio.load();
       if (urlRef.current) {
@@ -114,22 +114,42 @@ export function PlayerProvider({ children }) {
       }
       setDuration(0);
       setPosition(0);
-      return;
+    };
+
+    if (!current || (!(current.blob instanceof Blob) && !current.blobRef?.file)) {
+      clearAudio();
+      return undefined;
     }
 
-    const url = URL.createObjectURL(current.blob);
-    const previous = urlRef.current;
-    urlRef.current = url;
-    audio.src = url;
-    audio.load();
-    if (playingRef.current) {
-      audio.play().catch((err) => {
-        console.warn('[audio] lecture refusée', err);
+    let cancelled = false;
+    (async () => {
+      const blob =
+        current.blob instanceof Blob ? current.blob : await db.getBlob(db.STORES.tracks, current);
+      if (cancelled) return;
+      if (!blob) {
+        clearAudio();
+        toast(`Fichier audio introuvable : ${current.name || 'piste inconnue'}`, 'err');
         setPlaying(false);
-      });
-    }
-    if (previous) URL.revokeObjectURL(previous);
-  }, [current?.id, current?.blob]);
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const previous = urlRef.current;
+      urlRef.current = url;
+      audio.src = url;
+      audio.load();
+      if (playingRef.current) {
+        audio.play().catch((err) => {
+          console.warn('[audio] lecture refusée', err);
+          setPlaying(false);
+        });
+      }
+      if (previous) URL.revokeObjectURL(previous);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [current?.id, current?.blob, current?.blobRef?.file, toast]);
 
   useEffect(
     () => () => {
@@ -268,7 +288,7 @@ export function PlayerProvider({ children }) {
     if (!audio || !current) return;
     audio.play().catch((err) => {
       console.warn('[audio] lecture refusée', err);
-      toast('Le navigateur a refusé la lecture automatique.', 'err');
+      toast('La lecture automatique a été refusée sur cet appareil.', 'err');
     });
   }, [current, toast]);
 
@@ -343,7 +363,7 @@ export function PlayerProvider({ children }) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: current.name,
       artist: queueLabel,
-      album: 'Omni-Grimoire — Compagnon JDR',
+      album: 'Omni-Grimoire',
       // BASE_URL, et non un chemin absolu : l'application peut etre servie
       // depuis un sous-repertoire (GitHub Pages).
       artwork: [
